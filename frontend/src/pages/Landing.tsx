@@ -1,779 +1,446 @@
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Menu,
-  Mic,
-  Shield,
-  Stethoscope,
-  MessageCircle,
-  ChevronDown,
-  Plus,
+import { 
+  Mic, Heart, Shield, Users, 
+  ArrowRight, Sun, Moon,
+  Activity, Smartphone, Stethoscope, MessageCircle,
+  Award, ChevronDown, BarChart3, Zap, Lock, CheckCircle2,
+  Globe, BookOpen
 } from 'lucide-react';
-import {
-  motion,
-  AnimatePresence,
-  useMotionValue,
-  useTransform,
-  useScroll,
-  type MotionValue,
-} from 'framer-motion';
-import { useState, type ReactNode } from 'react';
-import { LanguageToggle } from '../components/ui/LanguageToggle';
-import { useTranslation } from '../hooks/useTranslation';
+import { useSettings } from '../context/SettingsContext';
+import { motion } from 'framer-motion';
 
-/* ------------------------------------------------------------------ */
-/*  Brand logo (inline SVG, exact path from the reference design)      */
-/* ------------------------------------------------------------------ */
-function Logo({ size = 18, fill = 'rgb(84, 84, 84)' }: { size?: number; fill?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 256 256" fill="none" aria-hidden="true">
-      <path
-        fill={fill}
-        d="M 160 88 L 194 34 L 216 0 L 256 0 L 256 40 L 221.5 93.5 L 200 128 L 256 128 L 256 256 L 96 256 L 96 168 L 64.246 220 L 40 256 L 0 256 L 0 216 L 34 162 L 56 128 L 0 128 L 0 0 L 160 0 Z"
-      />
-    </svg>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/*  Image with graceful gradient fallback (no broken-image icons)      */
-/* ------------------------------------------------------------------ */
-function Img({
-  src,
-  alt,
-  className = '',
-  fallback = 'bg-gradient-to-br from-blue-100 via-[#EDEDED] to-blue-200',
-}: {
-  src: string;
-  alt: string;
-  className?: string;
-  fallback?: string;
-}) {
-  const [errored, setErrored] = useState(false);
-  if (errored) return <div className={`${className} ${fallback}`} role="img" aria-label={alt} />;
-  return (
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
-      onError={() => setErrored(true)}
-      className={className}
-    />
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/*  3D tilt-on-hover card                                              */
-/* ------------------------------------------------------------------ */
-function TiltCard({ children, className = '' }: { children: ReactNode; className?: string }) {
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const rotateX = useTransform(y, [-0.5, 0.5], ['8deg', '-8deg']);
-  const rotateY = useTransform(x, [-0.5, 0.5], ['-8deg', '8deg']);
-
-  const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    x.set((e.clientX - rect.left) / rect.width - 0.5);
-    y.set((e.clientY - rect.top) / rect.height - 0.5);
-  };
-  const reset = () => {
-    x.set(0);
-    y.set(0);
-  };
-
-  return (
-    <div style={{ perspective: 1000 }}>
-      <motion.div
-        onMouseMove={handleMove}
-        onMouseLeave={reset}
-        style={{ rotateX, rotateY, transformStyle: 'preserve-3d' }}
-        transition={{ type: 'spring', stiffness: 200, damping: 20 }}
-        whileHover={{ y: -6 }}
-        className={className}
-      >
-        {children}
-      </motion.div>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/*  Floating 3D product mockup (the ASHA AI app on a phone)            */
-/* ------------------------------------------------------------------ */
-function PhoneMockup() {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 40, rotateY: -24 }}
-      animate={{ opacity: 1, y: 0, rotateY: -14 }}
-      transition={{ duration: 1, ease: [0.16, 1, 0.3, 1], delay: 0.3 }}
-      style={{ perspective: 1200 }}
-      className="relative"
-    >
-      <motion.div
-        animate={{ y: [0, -16, 0] }}
-        transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
-        style={{ transform: 'rotateY(-14deg) rotateX(6deg)', transformStyle: 'preserve-3d' }}
-        className="relative w-[270px] h-[560px] rounded-[2.75rem] bg-white shadow-[0_40px_90px_-20px_rgba(0,0,0,0.35)] border border-black/5 p-3"
-      >
-        {/* Screen */}
-        <div className="relative w-full h-full rounded-[2.25rem] bg-[#f0f0ee] overflow-hidden flex flex-col">
-          {/* Status / brand bar */}
-          <div className="flex items-center justify-between px-5 pt-5 pb-3">
-            <div className="flex items-center gap-2">
-              <div
-                className="flex items-center justify-center rounded-full w-7 h-7"
-                style={{ backgroundColor: '#EDEDED' }}
-              >
-                <Logo size={13} />
-              </div>
-              <span className="text-[12px] font-semibold text-gray-800">ASHA AI</span>
-            </div>
-            <span className="text-[10px] font-bold text-blue-500 bg-blue-500/10 rounded-full px-2 py-0.5">
-              LIVE
-            </span>
-          </div>
-
-          {/* Digital health card */}
-          <div className="mx-4 rounded-3xl bg-white border border-black/5 p-4 shadow-sm">
-            <p className="text-[10px] font-semibold tracking-widest text-gray-400 uppercase">
-              Digital Health Card
-            </p>
-            <p className="text-[15px] font-semibold text-gray-900 mt-1">Radha Devi</p>
-            <p className="text-[11px] text-gray-400">Week 24 · Low Risk</p>
-            <div className="mt-3 h-1.5 w-full rounded-full bg-[#EDEDED] overflow-hidden">
-              <motion.div
-                className="h-full rounded-full bg-blue-500"
-                initial={{ width: '0%' }}
-                animate={{ width: '66%' }}
-                transition={{ duration: 1.4, delay: 1, ease: 'easeOut' }}
-              />
-            </div>
-          </div>
-
-          {/* Voice prompt */}
-          <div className="mx-4 mt-3 rounded-3xl bg-white border border-black/5 p-4 shadow-sm">
-            <p className="text-[11px] text-gray-400">Asha didi says</p>
-            <p className="text-[12px] text-gray-700 leading-snug mt-1">
-              “Aaj kaisa mehsoos ho raha hai? Bas boliye.”
-            </p>
-          </div>
-
-          {/* Mic + animated waveform */}
-          <div className="mt-auto pb-8 flex flex-col items-center gap-4">
-            <div className="flex items-end gap-1 h-8">
-              {[10, 18, 28, 16, 24, 12, 20].map((h, i) => (
-                <motion.span
-                  key={i}
-                  className="w-1.5 rounded-full bg-blue-400"
-                  animate={{ height: [h, h * 0.4, h] }}
-                  transition={{
-                    duration: 0.9,
-                    repeat: Infinity,
-                    ease: 'easeInOut',
-                    delay: i * 0.1,
-                  }}
-                  style={{ height: h }}
-                />
-              ))}
-            </div>
-            <div className="relative">
-              <motion.span
-                className="absolute inset-0 rounded-full bg-blue-500/30"
-                animate={{ scale: [1, 1.8], opacity: [0.6, 0] }}
-                transition={{ duration: 1.8, repeat: Infinity, ease: 'easeOut' }}
-              />
-              <div className="relative w-14 h-14 rounded-full bg-blue-500 text-white flex items-center justify-center shadow-lg shadow-blue-500/30">
-                <Mic size={22} />
-              </div>
-            </div>
-          </div>
-        </div>
-      </motion.div>
-    </motion.div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/*  Shared scroll-reveal helpers                                       */
-/* ------------------------------------------------------------------ */
-const fadeUp = {
-  hidden: { opacity: 0, y: 28 },
-  show: { opacity: 1, y: 0 },
-};
-
-const reveal = {
-  initial: 'hidden',
-  whileInView: 'show',
-  viewport: { once: true, margin: '-80px' },
-  transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] as const },
-  variants: fadeUp,
-};
-
-/* ================================================================== */
-/*  Landing page                                                       */
-/* ================================================================== */
-export default function Landing() {
+export const Landing = () => {
   const navigate = useNavigate();
-  const { t } = useTranslation();
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const { theme, toggleTheme, t } = useSettings();
 
-  const { scrollYProgress } = useScroll();
-  const blobY: MotionValue<number> = useTransform(scrollYProgress, [0, 1], [0, -160]);
+  const fadeInUp = {
+    initial: { opacity: 0, y: 20 },
+    whileInView: { opacity: 1, y: 0 },
+    viewport: { once: true },
+    transition: { duration: 0.6 }
+  };
 
-  const handleGetStarted = () => navigate('/role-select');
-
-  const navLinks = [
-    { label: 'Modules', href: '#modules' },
-    { label: 'Stories', href: '#voices' },
-    { label: 'FAQ', href: '#faq' },
-  ];
-
-  const modules = [
-    {
-      tag: t('landing.strategy'),
-      accent: 'text-emerald-500',
-      dot: 'bg-emerald-400',
-      title: 'Community Health Momentum',
-      desc: 'Voice-first maternal care designed for low-literacy, low-connectivity environments.',
-      stat: '100% Offline',
-      statLabel: 'Reach',
-    },
-    {
-      tag: t('landing.platform'),
-      accent: 'text-sky-500',
-      dot: 'bg-sky-400',
-      title: 'Long-Term Care Continuum',
-      desc: 'End-to-end pregnancy to post-natal health tracking with portable digital records.',
-      stat: '9 Months+',
-      statLabel: 'Impact',
-    },
-    {
-      tag: t('landing.intelligence'),
-      accent: 'text-violet-500',
-      dot: 'bg-violet-400',
-      title: 'Focused Risk Intelligence',
-      desc: 'AI-powered voice analysis to flag high-risk pregnancies early.',
-      stat: 'Real-time',
-      statLabel: 'Accuracy',
-    },
-    {
-      tag: t('landing.emergency'),
-      accent: 'text-amber-500',
-      dot: 'bg-amber-400',
-      title: 'Red Zone Network',
-      desc: 'One-tap SOS alerts ASHA workers, NGOs, and emergency services instantly.',
-      stat: 'Instant',
-      statLabel: 'Response',
-    },
-  ];
-
-  const pillars = [
-    {
-      icon: <Mic size={24} />,
-      title: 'Voice-First Technology',
-      desc: 'If Radha can speak, she can use ASHA AI. No typing, no reading—just conversation in her local dialect.',
-    },
-    {
-      icon: <Shield size={24} />,
-      title: 'Privacy at the Core',
-      desc: "With 'Whisper Mode', Radha can ask sensitive questions without fear, knowing her data stays on her device.",
-    },
-    {
-      icon: <Stethoscope size={24} />,
-      title: 'Supercharging ASHA Workers',
-      desc: "We don't replace ASHA workers; we give them a digital assistant to prioritize high-risk patients like Radha.",
-    },
-  ];
-
-  const voices = [
-    {
-      quote:
-        '"ASHA told me my dizziness was due to Anemia. I started eating spinach and jaggery as suggested."',
-      name: 'Sunita Devi',
-      place: 'Bihar',
-      initial: 'S',
-    },
-    {
-      quote:
-        '"I was scared about my pregnancy dates. ASHA helped me track everything without a calendar."',
-      name: 'Priya Singh',
-      place: 'Uttar Pradesh',
-      initial: 'P',
-    },
-  ];
-
-  const faqs = [
-    {
-      question: 'How do you handle different dialects?',
-      answer:
-        'ASHA AI uses advanced multilingual models trained specifically on rural Indian dialects (Bhojpuri, Maithili, etc.) to ensure accurate voice recognition regardless of accent.',
-    },
-    {
-      question: 'Is this replacing doctors?',
-      answer:
-        'No. ASHA AI is a triage and support tool. It empowers ASHA workers to identify risks early and refer patients to doctors when medical intervention is needed.',
-    },
-    {
-      question: 'What is the funding used for?',
-      answer:
-        'Funding goes directly towards server costs for AI processing, expanding our dialect database, and providing low-cost hardware to ASHA workers in remote villages.',
-    },
-  ];
+  const staggerContainer = {
+    hidden: { opacity: 0 },
+    show: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.2
+      }
+    }
+  };
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#f0f0ee] text-gray-900 selection:bg-blue-500 selection:text-white">
-      {/* ============================================================ */}
-      {/*  HERO — fullscreen video background + bottom-left content     */}
-      {/* ============================================================ */}
-      <section className="relative min-h-screen overflow-hidden">
-        {/* Background video */}
-        <video
-          autoPlay
-          muted
-          loop
-          playsInline
-          className="absolute inset-0 w-full h-full object-cover"
-        >
-          <source
-            src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260508_215831_c6a8989c-d716-4d8d-8745-e972a2eec711.mp4"
-            type="video/mp4"
-          />
-        </video>
-        {/* Legibility scrim — keeps the reference's dark text readable */}
-        <div className="absolute inset-0 bg-gradient-to-tr from-[#f0f0ee] via-[#f0f0ee]/40 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#f0f0ee]/80 via-transparent to-transparent" />
-
-        {/* Navbar — pill style */}
-        <nav className="absolute top-0 inset-x-0 z-20 flex items-center justify-between pt-4 sm:pt-6 px-4 sm:px-8 gap-2 sm:gap-3">
-          {/* Left: logo + brand */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            <div
-              className="flex items-center justify-center rounded-full w-10 h-10 sm:w-11 sm:h-11 shrink-0"
-              style={{ backgroundColor: '#EDEDED' }}
-            >
-              <Logo />
-            </div>
-            <div
-              className="hidden sm:flex items-center gap-2 rounded-xl px-4 py-2.5 sm:py-3"
-              style={{ backgroundColor: '#EDEDED' }}
-            >
-              <span className="text-[13px] sm:text-[14px] font-semibold text-gray-800 tracking-tight">
-                ASHA AI
-              </span>
-              <span className="text-[10px] font-bold text-blue-500 bg-blue-500/10 rounded-full px-2 py-0.5">
-                BETA
-              </span>
-            </div>
+    <div className="min-h-screen bg-white dark:bg-gray-950 font-sans text-gray-900 dark:text-white transition-colors duration-300 overflow-x-hidden">
+      {/* Navbar */}
+      <nav className="sticky top-0 z-50 bg-white/80 dark:bg-gray-950/80 backdrop-blur-lg border-b border-gray-100 dark:border-gray-800 transition-colors">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+          <div className="flex items-center gap-3 cursor-pointer" onClick={() => window.scrollTo(0,0)}>
+            <img 
+              src="/new pink logo.png" 
+              alt="ASHA AI Logo" 
+              className="h-12 w-12 object-contain"
+            />
+            <span className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">ASHA AI</span>
           </div>
-
-          {/* Center: nav links */}
-          <div
-            className="hidden md:flex items-center gap-4 sm:gap-10 rounded-xl px-4 sm:px-8 py-2.5 sm:py-3"
-            style={{ backgroundColor: '#EDEDED' }}
-          >
-            {navLinks.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                className="text-[12px] sm:text-[14px] font-medium text-gray-700 hover:text-gray-900 transition-colors duration-200"
-              >
-                {link.label}
-              </a>
-            ))}
+          <div className="hidden md:flex items-center gap-8 text-sm font-medium text-gray-600 dark:text-gray-300">
+            <a href="#story" className="hover:text-pink-600 dark:hover:text-pink-400 transition-colors">The Story</a>
+            <a href="#solution" className="hover:text-pink-600 dark:hover:text-pink-400 transition-colors">Solution</a>
+            <a href="#impact" className="hover:text-pink-600 dark:hover:text-pink-400 transition-colors">Impact</a>
+            <a href="#invest" className="hover:text-pink-600 dark:hover:text-pink-400 transition-colors">For Partners</a>
           </div>
-
-          {/* Right: actions */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            <div
-              className="hidden sm:flex items-center gap-2 rounded-xl px-3 py-1.5"
-              style={{ backgroundColor: '#EDEDED' }}
+          <div className="flex items-center gap-4">
+            <button 
+              onClick={toggleTheme} 
+              className="p-2.5 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-300 transition-colors focus:outline-none focus:ring-2 focus:ring-pink-500/20"
+              aria-label="Toggle Theme"
             >
-              <LanguageToggle />
-              <button
-                onClick={() => navigate('/login')}
-                className="text-[12px] sm:text-[14px] font-medium text-gray-700 hover:text-gray-900 transition-colors duration-200 px-1"
-              >
-                {t('landing.login')}
-              </button>
-            </div>
-            <button
-              onClick={handleGetStarted}
-              className="text-[12px] sm:text-[14px] font-medium text-white bg-blue-500 hover:bg-blue-600 rounded-xl px-4 sm:px-5 py-2.5 sm:py-3 transition-colors duration-200"
-            >
-              {t('landing.get_started')}
+                {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
             </button>
-            <button className="md:hidden flex items-center justify-center rounded-full w-10 h-10 shrink-0" style={{ backgroundColor: '#EDEDED' }}>
-              <Menu size={18} className="text-gray-700" />
+            <button 
+              onClick={() => navigate('/asha/dashboard')}
+              className="hidden md:block text-sm font-semibold text-teal-700 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300 transition-colors"
+            >
+              {t('workerPortal')}
+            </button>
+            <button 
+              onClick={() => navigate('/user/home')}
+              className="bg-gray-900 dark:bg-white text-white dark:text-gray-900 px-6 py-2.5 rounded-full font-bold hover:opacity-90 transition-all shadow-xl hover:shadow-2xl hover:-translate-y-0.5"
+            >
+              {t('speakToAsha')}
             </button>
           </div>
-        </nav>
-
-        {/* Floating product mockup */}
-        <div className="hidden lg:block absolute right-16 xl:right-28 top-1/2 -translate-y-1/2 z-10">
-          <PhoneMockup />
         </div>
+      </nav>
 
-        {/* Hero content — bottom-left aligned */}
-        <div className="relative z-10 flex flex-col min-h-screen">
-          <div className="flex-1 flex items-end pb-10 sm:pb-16 lg:pb-20 px-6 sm:px-12 md:px-20 lg:px-28">
-            <motion.div
-              initial="hidden"
-              animate="show"
-              variants={{ show: { transition: { staggerChildren: 0.12 } } }}
-              className="max-w-md"
+      {/* Hero Section */}
+      <section className="relative pt-20 pb-32 overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-pink-100/40 via-transparent to-transparent dark:from-pink-900/10 pointer-events-none" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_left,_var(--tw-gradient-stops))] from-teal-100/40 via-transparent to-transparent dark:from-teal-900/10 pointer-events-none" />
+        
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
+            <motion.div 
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5 }}
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 text-xs font-bold uppercase tracking-wider mb-8 shadow-sm"
             >
-              {/* Badge */}
-              <motion.a
-                variants={fadeUp}
-                transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-                href="#about"
-                className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-blue-500 hover:text-blue-600 transition-colors mb-3 group"
-              >
-                Enter ASHA AI
-                <span className="inline-block transition-transform duration-200 group-hover:translate-x-0.5">
-                  →
-                </span>
-              </motion.a>
-
-              {/* Headline */}
-              <motion.h1
-                variants={fadeUp}
-                transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-                className="text-[1.75rem] sm:text-[2.25rem] lg:text-[2.75rem] leading-[1.12] font-semibold text-gray-900 tracking-tight mb-3"
-              >
-                {t('landing.hero_title')}{' '}
-                <span className="text-blue-500">{t('landing.hero_subtitle')}</span>
-              </motion.h1>
-
-              {/* Subtext */}
-              <motion.p
-                variants={fadeUp}
-                transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-                className="text-[13px] sm:text-[15px] text-gray-500 font-normal mb-5 max-w-sm"
-              >
-                {t('landing.hero_desc')}
-              </motion.p>
-
-              {/* CTAs */}
-              <motion.div
-                variants={fadeUp}
-                transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-                className="flex flex-col sm:flex-row items-start sm:items-center gap-3"
-              >
-                <button className="inline-flex items-center gap-2 text-[13px] font-medium text-white bg-blue-500 border border-blue-500 rounded-full px-5 py-2.5 hover:bg-blue-600 hover:border-blue-600 transition-all duration-200 group">
-                  {t('landing.partner_btn')}
-                  <span className="inline-block transition-transform duration-200 group-hover:translate-x-0.5">
-                    →
-                  </span>
-                </button>
-                <button
-                  onClick={handleGetStarted}
-                  className="inline-flex items-center gap-2 text-[13px] font-medium text-blue-500 border border-blue-400 rounded-full px-5 py-2.5 hover:bg-blue-500 hover:text-white hover:border-blue-500 transition-all duration-200 group"
-                >
-                  <Mic size={14} />
-                  {t('landing.ai_btn')}
-                  <span className="inline-block transition-transform duration-200 group-hover:translate-x-0.5">
-                    →
-                  </span>
-                </button>
-              </motion.div>
+              <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+              Live Pilot in 5 Villages
             </motion.div>
-          </div>
+            
+            <motion.h1 
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.1 }}
+              className="text-5xl md:text-7xl font-extrabold leading-[1.1] text-gray-900 dark:text-white mb-8 max-w-5xl mx-auto tracking-tight"
+            >
+              {t('heroTitle')}
+            </motion.h1>
+            
+            <motion.p 
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.2 }}
+              className="text-xl md:text-2xl text-gray-600 dark:text-gray-300 leading-relaxed max-w-3xl mx-auto mb-12 font-light"
+            >
+              {t('heroSubtitle')}
+            </motion.p>
+            
+            <motion.div 
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.3 }}
+              className="flex flex-col sm:flex-row gap-4 justify-center items-center"
+            >
+              <button 
+                onClick={() => document.getElementById('invest')?.scrollIntoView({ behavior: 'smooth' })}
+                className="bg-pink-600 text-white px-10 py-4 rounded-full font-bold text-lg hover:bg-pink-700 transition-all shadow-xl shadow-pink-600/20 hover:shadow-pink-600/40 hover:-translate-y-1 flex items-center justify-center gap-2 w-full sm:w-auto"
+              >
+                {t('partnerWithUs')} <ArrowRight size={20} />
+              </button>
+              <button 
+                onClick={() => navigate('/user/home')}
+                className="bg-white dark:bg-gray-800 text-gray-700 dark:text-white border border-gray-200 dark:border-gray-700 px-10 py-4 rounded-full font-bold text-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-all flex items-center justify-center gap-2 w-full sm:w-auto shadow-sm hover:shadow-md"
+              >
+                <Mic size={20} /> {t('speakToAsha')}
+              </button>
+            </motion.div>
+
+            {/* Trusted By */}
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 1, delay: 0.8 }}
+              className="mt-20 pt-10 border-t border-gray-100 dark:border-gray-800"
+            >
+              <p className="text-sm font-semibold text-gray-400 uppercase tracking-widest mb-6">Supported By Health Innovators</p>
+              <div className="flex flex-wrap justify-center gap-8 md:gap-16 opacity-50 grayscale hover:grayscale-0 transition-all duration-500">
+                 {/* Placeholders for logos */}
+                 <div className="flex items-center gap-2 text-xl font-bold text-gray-400"><Activity /> HealthPlus</div>
+                 <div className="flex items-center gap-2 text-xl font-bold text-gray-400"><Globe /> GlobalCare</div>
+                 <div className="flex items-center gap-2 text-xl font-bold text-gray-400"><Heart /> RuralMed</div>
+                 <div className="flex items-center gap-2 text-xl font-bold text-gray-400"><Shield /> SafeMother</div>
+              </div>
+            </motion.div>
         </div>
       </section>
 
-      {/* ============================================================ */}
-      {/*  Decorative parallax blobs                                    */}
-      {/* ============================================================ */}
-      <motion.div
-        style={{ y: blobY }}
-        className="pointer-events-none absolute top-[120vh] -left-24 w-72 h-72 rounded-full bg-blue-300/20 blur-3xl"
-      />
-      <motion.div
-        style={{ y: blobY }}
-        className="pointer-events-none absolute top-[180vh] -right-24 w-80 h-80 rounded-full bg-violet-300/20 blur-3xl"
-      />
-
-      {/* ============================================================ */}
-      {/*  Body sections                                                */}
-      {/* ============================================================ */}
-      <main className="relative z-10 max-w-[1280px] mx-auto px-6 sm:px-12 lg:px-20 py-24 sm:py-32 space-y-28 sm:space-y-36">
-        {/* ---------------- Core Modules ---------------- */}
-        <section id="modules">
-          <motion.div {...reveal} className="flex items-end justify-between mb-10">
-            <div>
-              <p className="text-[11.5px] font-medium text-blue-500 mb-2">Core Modules</p>
-              <h2 className="text-[1.75rem] sm:text-[2.25rem] leading-tight font-semibold tracking-tight text-gray-900">
-                {t('landing.modules')}
-              </h2>
-            </div>
-            <button className="hidden sm:inline-flex items-center gap-1.5 text-[13px] font-medium text-blue-500 hover:text-blue-600 transition-colors group">
-              {t('common.view_all')}
-              <span className="inline-block transition-transform duration-200 group-hover:translate-x-0.5">
-                →
-              </span>
-            </button>
-          </motion.div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-            {modules.map((m, i) => (
-              <motion.div
-                key={m.title}
-                initial="hidden"
-                whileInView="show"
-                viewport={{ once: true, margin: '-60px' }}
-                transition={{ duration: 0.6, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
-                variants={fadeUp}
-              >
-                <TiltCard className="bg-white rounded-3xl border border-black/5 p-7 h-[360px] flex flex-col justify-between shadow-sm hover:shadow-xl transition-shadow duration-300 group cursor-pointer">
-                  <div style={{ transform: 'translateZ(40px)' }}>
-                    <div className="flex items-center gap-2 mb-5">
-                      <span className={`w-2 h-2 rounded-full ${m.dot}`} />
-                      <p className={`text-[11px] font-semibold tracking-widest uppercase ${m.accent}`}>
-                        {m.tag}
-                      </p>
+      {/* The Story (Problem) */}
+      <section id="story" className="py-24 bg-gray-50 dark:bg-gray-900/50 transition-colors">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col md:flex-row gap-16 items-center">
+                <motion.div 
+                  className="md:w-1/2 md:-ml-8 lg:-ml-12"
+                  initial={{ opacity: 0, x: -50 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.8 }}
+                >
+                    <div className="relative group">
+                        <div className="absolute -inset-4 bg-pink-200 dark:bg-pink-900/20 rounded-[2rem] blur-3xl opacity-50 group-hover:opacity-75 transition-opacity duration-500" />
+                        <img 
+                            src="/indian gurls image.png" 
+                            alt="Rural Indian Woman" 
+                            className="relative rounded-[2rem] shadow-2xl grayscale group-hover:grayscale-0 transition-all duration-700 border-8 border-white dark:border-gray-800 object-cover h-[600px] w-full"
+                        />
+                        <div className="absolute bottom-8 -right-4 md:-right-8 bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700 max-w-xs transform group-hover:scale-105 transition-transform duration-300">
+                            <div className="flex gap-1 text-pink-500 mb-2">
+                              {[1,2,3,4,5].map(i => <Heart key={i} size={12} fill="currentColor" />)}
+                            </div>
+                            <p className="font-serif italic text-lg text-gray-700 dark:text-gray-300 leading-relaxed">"I have questions, but I don't know who to ask..."</p>
+                            <div className="flex items-center gap-3 mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
+                              <div className="h-8 w-8 bg-pink-100 rounded-full flex items-center justify-center text-pink-600 font-bold text-xs">R</div>
+                              <p className="text-sm font-bold text-gray-900 dark:text-white">Radha, 19</p>
+                            </div>
+                        </div>
                     </div>
-                    <h3 className="text-[1.25rem] font-semibold leading-snug tracking-tight text-gray-900 mb-3">
-                      {m.title}
-                    </h3>
-                    <p className="text-[13px] text-gray-500 leading-relaxed">{m.desc}</p>
-                  </div>
-                  <div
-                    className="flex items-end justify-between border-t border-black/5 pt-5"
-                    style={{ transform: 'translateZ(30px)' }}
-                  >
+                </motion.div>
+                
+                <motion.div 
+                  className="md:w-1/2 space-y-8"
+                  initial={{ opacity: 0, x: 50 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.8 }}
+                >
                     <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400">
-                        {m.statLabel}
-                      </p>
-                      <p className="text-[1.1rem] font-semibold text-gray-900">{m.stat}</p>
-                    </div>
-                    <div className="w-9 h-9 rounded-full bg-blue-500 text-white flex items-center justify-center group-hover:rotate-45 transition-transform duration-300">
-                      <ArrowUpRight size={18} />
-                    </div>
-                  </div>
-                </TiltCard>
-              </motion.div>
-            ))}
-          </div>
-        </section>
-
-        {/* ---------------- Humanize / Pillars ---------------- */}
-        <section id="about">
-          <motion.div {...reveal} className="max-w-3xl mb-12">
-            <p className="text-[11.5px] font-medium text-blue-500 mb-3">Enter ASHA AI</p>
-            <h2 className="text-[1.75rem] sm:text-[2.5rem] leading-[1.15] font-semibold tracking-tight text-gray-900">
-              {t('landing.humanize')}
-            </h2>
-          </motion.div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            {/* Image panel spanning two rows on large screens */}
-            <motion.div {...reveal} className="lg:row-span-1 lg:col-span-1">
-              <div className="relative h-full min-h-[260px] rounded-3xl overflow-hidden border border-black/5 shadow-sm group">
-                <Img
-                  src="https://images.unsplash.com/photo-1519689680058-324335c77eba?auto=format&fit=crop&w=900&q=80"
-                  alt="Mother and child in rural India"
-                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
-                <div className="absolute bottom-5 left-5 right-5">
-                  <p className="text-white text-[15px] font-medium leading-snug">
-                    Reaching the last mile, one voice at a time.
-                  </p>
-                </div>
-              </div>
-            </motion.div>
-
-            {/* Pillar cards */}
-            <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-5">
-              {pillars.map((p, i) => (
-                <motion.div
-                  key={p.title}
-                  initial="hidden"
-                  whileInView="show"
-                  viewport={{ once: true, margin: '-60px' }}
-                  transition={{ duration: 0.6, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
-                  variants={fadeUp}
-                  whileHover={{ y: -4 }}
-                  className={`bg-white rounded-3xl border border-black/5 p-7 shadow-sm hover:shadow-lg transition-shadow duration-300 ${
-                    i === 2 ? 'sm:col-span-2' : ''
-                  }`}
-                >
-                  <div className="w-12 h-12 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-500 mb-5">
-                    {p.icon}
-                  </div>
-                  <h3 className="text-[1.15rem] font-semibold tracking-tight text-gray-900 mb-2">
-                    {p.title}
-                  </h3>
-                  <p className="text-[13px] text-gray-500 leading-relaxed">{p.desc}</p>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ---------------- Voices ---------------- */}
-        <section id="voices">
-          <motion.div {...reveal} className="max-w-2xl mb-12">
-            <p className="text-[11.5px] font-medium text-blue-500 mb-3">Voices from the Field</p>
-            <h2 className="text-[1.75rem] sm:text-[2.25rem] leading-tight font-semibold tracking-tight text-gray-900">
-              Real stories from women who use ASHA AI.
-            </h2>
-          </motion.div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {voices.map((v, i) => (
-              <motion.div
-                key={v.name}
-                initial="hidden"
-                whileInView="show"
-                viewport={{ once: true, margin: '-60px' }}
-                transition={{ duration: 0.6, delay: i * 0.1, ease: [0.16, 1, 0.3, 1] }}
-                variants={fadeUp}
-                whileHover={{ y: -4 }}
-                className="bg-white rounded-3xl border border-black/5 p-9 shadow-sm hover:shadow-lg transition-shadow duration-300"
-              >
-                <MessageCircle size={32} className="text-blue-400 fill-current mb-6" />
-                <p className="text-[1.05rem] text-gray-700 leading-relaxed mb-8">{v.quote}</p>
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-full bg-blue-50 flex items-center justify-center text-blue-500 font-semibold">
-                    {v.initial}
-                  </div>
-                  <div>
-                    <h4 className="text-[14px] font-semibold text-gray-900">{v.name}</h4>
-                    <p className="text-[11px] font-medium uppercase tracking-widest text-gray-400">
-                      {v.place}
-                    </p>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </section>
-
-        {/* ---------------- FAQ ---------------- */}
-        <section id="faq" className="max-w-3xl mx-auto w-full">
-          <motion.div {...reveal} className="text-center mb-12">
-            <p className="text-[11.5px] font-medium text-blue-500 mb-3">FAQ</p>
-            <h2 className="text-[1.75rem] sm:text-[2.25rem] leading-tight font-semibold tracking-tight text-gray-900">
-              Questions, answered.
-            </h2>
-          </motion.div>
-
-          <div className="space-y-3">
-            {faqs.map((faq, index) => {
-              const open = openFaq === index;
-              return (
-                <motion.div
-                  key={index}
-                  initial="hidden"
-                  whileInView="show"
-                  viewport={{ once: true, margin: '-40px' }}
-                  transition={{ duration: 0.5, delay: index * 0.06 }}
-                  variants={fadeUp}
-                  className="bg-white rounded-2xl border border-black/5 shadow-sm overflow-hidden"
-                >
-                  <button
-                    onClick={() => setOpenFaq(open ? null : index)}
-                    className="w-full flex items-center justify-between gap-4 p-6 text-left"
-                  >
-                    <span className="text-[15px] font-semibold text-gray-900">{faq.question}</span>
-                    <span
-                      className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 ${
-                        open ? 'bg-blue-500 text-white rotate-45' : 'bg-[#EDEDED] text-gray-600'
-                      }`}
-                    >
-                      {open ? <Plus size={16} /> : <ChevronDown size={16} />}
-                    </span>
-                  </button>
-                  <AnimatePresence initial={false}>
-                    {open && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                        className="overflow-hidden"
-                      >
-                        <p className="px-6 pb-6 text-[13.5px] text-gray-500 leading-relaxed">
-                          {faq.answer}
+                        <h2 className="text-pink-600 dark:text-pink-400 font-bold uppercase tracking-wider text-sm mb-3 flex items-center gap-2">
+                          <span className="w-8 h-px bg-pink-600 dark:bg-pink-400"></span>
+                          {t('storyTitle')}
+                        </h2>
+                        <h3 className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-6 leading-tight">{t('storySubtitle')}</h3>
+                        <p className="text-xl text-gray-600 dark:text-gray-300 leading-relaxed">
+                            {t('radhaStory')}
                         </p>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+                    </div>
+
+                    <div className="space-y-6">
+                        {[
+                          { icon: BookOpen, color: 'red', title: t('painPoint1'), desc: t('painPoint1Desc') },
+                          { icon: Lock, color: 'orange', title: t('painPoint2'), desc: t('painPoint2Desc') },
+                          { icon: Users, color: 'blue', title: t('painPoint3'), desc: t('painPoint3Desc') }
+                        ].map((item, idx) => (
+                          <div key={idx} className="flex gap-5 p-4 rounded-2xl hover:bg-white dark:hover:bg-gray-800 transition-colors duration-300 border border-transparent hover:border-gray-100 dark:hover:border-gray-700">
+                              <div className={`mt-1 bg-${item.color}-100 dark:bg-${item.color}-900/30 p-3 rounded-xl h-fit text-${item.color}-600 dark:text-${item.color}-400 shrink-0`}>
+                                  <item.icon size={24} />
+                              </div>
+                              <div>
+                                  <h4 className="font-bold text-lg text-gray-900 dark:text-white mb-1">{item.title}</h4>
+                                  <p className="text-gray-500 dark:text-gray-400 leading-relaxed">{item.desc}</p>
+                              </div>
+                          </div>
+                        ))}
+                    </div>
                 </motion.div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* ---------------- CTA banner ---------------- */}
-        <motion.section {...reveal} className="relative">
-          <div className="relative overflow-hidden rounded-3xl bg-gray-900 px-8 sm:px-16 py-16 sm:py-20 text-center">
-            <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-blue-500/30 blur-3xl" />
-            <div className="absolute -bottom-24 -left-16 w-72 h-72 rounded-full bg-violet-500/20 blur-3xl" />
-            <div className="relative">
-              <div
-                className="inline-flex items-center justify-center rounded-full w-12 h-12 mx-auto mb-6"
-                style={{ backgroundColor: '#EDEDED' }}
-              >
-                <Logo size={20} />
-              </div>
-              <h2 className="text-[1.75rem] sm:text-[2.5rem] leading-[1.15] font-semibold tracking-tight text-white mb-4 max-w-2xl mx-auto">
-                {t('landing.hero_title')}{' '}
-                <span className="text-blue-400">{t('landing.hero_subtitle')}</span>
-              </h2>
-              <p className="text-[14px] text-gray-300 mb-8 max-w-md mx-auto">
-                {t('landing.hero_desc')}
-              </p>
-              <button
-                onClick={handleGetStarted}
-                className="inline-flex items-center gap-2 text-[14px] font-medium text-gray-900 bg-white rounded-full px-6 py-3 hover:bg-blue-500 hover:text-white transition-all duration-200 group"
-              >
-                {t('landing.get_started')}
-                <span className="inline-block transition-transform duration-200 group-hover:translate-x-0.5">
-                  →
-                </span>
-              </button>
             </div>
-          </div>
-        </motion.section>
-      </main>
+        </div>
+      </section>
 
-      {/* ============================================================ */}
-      {/*  Footer                                                       */}
-      {/* ============================================================ */}
-      <footer className="relative z-10 border-t border-black/10">
-        <div className="max-w-[1280px] mx-auto px-6 sm:px-12 lg:px-20 py-10 flex flex-col sm:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
-            <div
-              className="flex items-center justify-center rounded-full w-10 h-10"
-              style={{ backgroundColor: '#EDEDED' }}
+      {/* The Solution */}
+      <section id="solution" className="py-24 bg-white dark:bg-gray-950 transition-colors relative">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="text-center max-w-3xl mx-auto mb-20">
+                <motion.div {...fadeInUp}>
+                  <h2 className="text-pink-600 dark:text-pink-400 font-bold uppercase tracking-wider text-sm mb-3">{t('solutionTitle')}</h2>
+                  <h3 className="text-4xl font-bold text-gray-900 dark:text-white mb-6">{t('solutionSubtitle')}</h3>
+                </motion.div>
+            </div>
+
+            <motion.div 
+              className="grid md:grid-cols-3 gap-8"
+              variants={staggerContainer}
+              initial="hidden"
+              whileInView="show"
+              viewport={{ once: true }}
             >
-              <Logo />
+                {[
+                  { icon: Mic, color: 'pink', title: t('voiceFirst'), desc: t('voiceFirstDesc') },
+                  { icon: Shield, color: 'purple', title: t('privacyCore'), desc: t('privacyCoreDesc') },
+                  { icon: Stethoscope, color: 'teal', title: t('ashaEmpowerment'), desc: t('ashaEmpowermentDesc') }
+                ].map((item, idx) => (
+                  <motion.div 
+                    key={idx}
+                    variants={fadeInUp}
+                    className="bg-gray-50 dark:bg-gray-900 p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-gray-800 hover:shadow-xl hover:shadow-gray-200 dark:hover:shadow-none transition-all duration-300 group hover:-translate-y-1"
+                  >
+                      <div className={`w-16 h-16 bg-${item.color}-100 dark:bg-${item.color}-900/30 rounded-2xl flex items-center justify-center text-${item.color}-600 dark:text-${item.color}-400 mb-8 group-hover:scale-110 transition-transform duration-300`}>
+                          <item.icon size={32} strokeWidth={1.5} />
+                      </div>
+                      <h4 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">{item.title}</h4>
+                      <p className="text-gray-600 dark:text-gray-400 leading-relaxed">{item.desc}</p>
+                  </motion.div>
+                ))}
+            </motion.div>
+        </div>
+      </section>
+
+      {/* How It Works (System View) */}
+      <section className="py-24 bg-gray-900 text-white relative overflow-hidden">
+        <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-0 opacity-20">
+           <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-pink-600 rounded-full blur-[120px]" />
+           <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-teal-600 rounded-full blur-[120px]" />
+        </div>
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div className="text-center mb-20">
+                <h2 className="text-3xl md:text-4xl font-bold mb-4">{t('howItWorks')}</h2>
+                <p className="text-gray-400 max-w-2xl mx-auto">A seamless loop connecting patients, AI, and healthcare workers.</p>
             </div>
-            <span className="text-[14px] font-semibold text-gray-800">ASHA AI</span>
+
+            <div className="grid md:grid-cols-3 gap-12 relative">
+                {/* Connecting Line (Desktop) */}
+                <div className="hidden md:block absolute top-12 left-[16%] right-[16%] h-0.5 bg-gradient-to-r from-gray-700 via-gray-500 to-gray-700 z-0 border-t border-dashed border-gray-600" />
+
+                {[
+                  { icon: Smartphone, color: 'text-pink-400', title: t('step1Title'), desc: t('step1Desc') },
+                  { icon: Activity, color: 'text-purple-400', title: t('step2Title'), desc: t('step2Desc') },
+                  { icon: Stethoscope, color: 'text-teal-400', title: t('step3Title'), desc: t('step3Desc') }
+                ].map((step, idx) => (
+                  <motion.div 
+                    key={idx}
+                    initial={{ opacity: 0, y: 30 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: idx * 0.2 }}
+                    className="relative z-10 flex flex-col items-center text-center group"
+                  >
+                      <div className="w-24 h-24 bg-gray-800 rounded-full border-4 border-gray-700 flex items-center justify-center mb-8 shadow-2xl group-hover:border-white transition-colors duration-300">
+                          <step.icon className={step.color} size={40} strokeWidth={1.5} />
+                      </div>
+                      <h3 className="text-xl font-bold mb-3">{step.title}</h3>
+                      <p className="text-gray-400 leading-relaxed max-w-xs">{step.desc}</p>
+                  </motion.div>
+                ))}
+            </div>
+        </div>
+      </section>
+
+      {/* Why Invest (For NGOs) */}
+      <section id="invest" className="py-24 bg-white dark:bg-gray-950 relative">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div className="flex flex-col lg:flex-row gap-20 items-start">
+                <div className="lg:w-1/3 sticky top-24">
+                    <h2 className="text-pink-600 dark:text-pink-400 font-bold uppercase tracking-wider text-sm mb-3">{t('investTitle')}</h2>
+                    <h3 className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-6 leading-tight">{t('investSubtitle')}</h3>
+                    <p className="text-gray-600 dark:text-gray-400 leading-relaxed mb-8 text-lg">
+                        We are looking for strategic partners to help us scale from 5 pilot villages to 500. Join us in revolutionizing rural healthcare delivery.
+                    </p>
+                    <button className="bg-gray-900 dark:bg-white text-white dark:text-gray-900 px-8 py-4 rounded-full font-bold hover:opacity-90 transition-all flex items-center gap-3 shadow-xl">
+                        Download Pitch Deck <ArrowRight size={18} />
+                    </button>
+                </div>
+                <div className="lg:w-2/3 grid gap-8 w-full">
+                    {[
+                      { icon: Zap, color: 'blue', title: t('scaleTitle'), desc: t('scaleDesc') },
+                      { icon: BarChart3, color: 'purple', title: t('dataTitle'), desc: t('dataDesc') },
+                      { icon: Award, color: 'green', title: t('costTitle'), desc: t('costDesc') }
+                    ].map((item, idx) => (
+                      <motion.div 
+                        key={idx}
+                        initial={{ opacity: 0, x: 20 }}
+                        whileInView={{ opacity: 1, x: 0 }}
+                        viewport={{ once: true }}
+                        transition={{ delay: idx * 0.1 }}
+                        className="bg-white dark:bg-gray-900 p-8 rounded-[2rem] border border-gray-100 dark:border-gray-800 shadow-sm hover:shadow-lg transition-all flex flex-col sm:flex-row gap-6 items-start"
+                      >
+                          <div className={`p-4 bg-${item.color}-50 dark:bg-${item.color}-900/20 text-${item.color}-600 dark:text-${item.color}-400 rounded-2xl shrink-0`}>
+                              <item.icon size={32} strokeWidth={1.5} />
+                          </div>
+                          <div>
+                              <h4 className="text-xl font-bold text-gray-900 dark:text-white mb-2">{item.title}</h4>
+                              <p className="text-gray-600 dark:text-gray-400 leading-relaxed">{item.desc}</p>
+                              <div className="mt-4 flex items-center gap-2 text-sm font-bold text-gray-400 uppercase tracking-wider">
+                                <CheckCircle2 size={16} className={`text-${item.color}-500`} /> Verified
+                              </div>
+                          </div>
+                      </motion.div>
+                    ))}
+                </div>
+            </div>
+        </div>
+      </section>
+
+      {/* Impact Stories */}
+      <section id="impact" className="py-24 bg-gray-50 dark:bg-gray-900/50 transition-colors">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="text-center mb-16">
+                <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">{t('testimonials')}</h2>
+                <p className="text-gray-500 dark:text-gray-400">Real stories from women who use ASHA AI.</p>
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-8">
+                {[
+                  { text: t('story1'), name: t('story1Name'), loc: t('story1Loc'), color: 'pink' },
+                  { text: t('story2'), name: t('story2Name'), loc: t('story2Loc'), color: 'purple' }
+                ].map((story, idx) => (
+                  <motion.div 
+                    key={idx}
+                    whileHover={{ y: -5 }}
+                    className={`bg-white dark:bg-gray-800 p-10 rounded-[2rem] border border-gray-100 dark:border-gray-700 shadow-sm relative overflow-hidden`}
+                  >
+                      <div className={`absolute top-0 right-0 w-32 h-32 bg-${story.color}-50 dark:bg-${story.color}-900/10 rounded-bl-[100px] -mr-4 -mt-4 z-0`} />
+                      <div className={`text-${story.color}-400 dark:text-${story.color}-500 mb-6 relative z-10`}>
+                          <MessageCircle size={40} fill="currentColor" />
+                      </div>
+                      <p className="text-xl text-gray-700 dark:text-gray-300 italic mb-8 relative z-10 font-serif leading-relaxed">"{story.text}"</p>
+                      <div className="flex items-center gap-4 relative z-10">
+                          <div className={`h-12 w-12 bg-${story.color}-100 dark:bg-${story.color}-900/40 rounded-full flex items-center justify-center font-bold text-${story.color}-700 dark:text-${story.color}-300`}>
+                            {story.name.charAt(0)}
+                          </div>
+                          <div>
+                              <h4 className="font-bold text-gray-900 dark:text-white">{story.name}</h4>
+                              <p className="text-sm text-gray-500 dark:text-gray-400">{story.loc}</p>
+                          </div>
+                      </div>
+                  </motion.div>
+                ))}
+            </div>
+        </div>
+      </section>
+
+      {/* FAQ Section */}
+      <section id="faq" className="py-24 bg-white dark:bg-gray-950 transition-colors">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="text-center mb-12">
+                <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">{t('faq')}</h2>
+            </div>
+            
+            <div className="space-y-4">
+                <FaqItem question={t('faq1Q')} answer={t('faq1A')} />
+                <FaqItem question={t('faq2Q')} answer={t('faq2A')} />
+                <FaqItem question={t('faq3Q')} answer={t('faq3A')} />
+            </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-gray-50 dark:bg-gray-900 py-16 border-t border-gray-200 dark:border-gray-800 transition-colors">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row justify-between items-center gap-8">
+            <div className="flex items-center gap-3">
+               <div className="bg-pink-600 text-white p-2 rounded-xl">
+                <Heart size={20} fill="currentColor" />
+              </div>
+              <span className="text-xl font-bold text-gray-900 dark:text-white">ASHA AI</span>
+            </div>
+            <div className="flex gap-8 text-sm font-medium text-gray-500 dark:text-gray-400">
+              <a href="#" className="hover:text-pink-600 transition-colors">Privacy Policy</a>
+              <a href="#" className="hover:text-pink-600 transition-colors">Terms of Service</a>
+              <a href="#" className="hover:text-pink-600 transition-colors">Contact</a>
+            </div>
+            <p className="text-gray-400 text-sm">© 2025 ASHA AI Project. Built for Social Good.</p>
           </div>
-          <div className="flex items-center gap-5 text-[13px] font-medium text-gray-500">
-            <a href="#" className="hover:text-gray-900 transition-colors duration-200">
-              Terms Policy
-            </a>
-            <span className="w-1 h-1 rounded-full bg-gray-300" />
-            <a href="#" className="hover:text-gray-900 transition-colors duration-200">
-              Customer Story
-            </a>
-            <span className="w-1 h-1 rounded-full bg-gray-300" />
-            <a href="#" className="hover:text-gray-900 transition-colors duration-200">
-              Government Partners
-            </a>
-          </div>
-          <button className="w-11 h-11 rounded-full border border-black/10 flex items-center justify-center text-gray-700 hover:bg-blue-500 hover:text-white hover:border-blue-500 transition-all duration-200">
-            <ArrowRight size={18} />
-          </button>
         </div>
       </footer>
     </div>
   );
+};
+
+const FaqItem = ({ question, answer }: { question: string, answer: string }) => {
+    const [isOpen, setIsOpen] = React.useState(false);
+    return (
+        <motion.div 
+          initial={false}
+          className="bg-gray-50 dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 overflow-hidden"
+        >
+            <button 
+                onClick={() => setIsOpen(!isOpen)}
+                className="w-full flex items-center justify-between p-6 text-left font-bold text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+            >
+                {question}
+                <ChevronDown size={20} className={`transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
+            </button>
+            <motion.div 
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: isOpen ? 'auto' : 0, opacity: isOpen ? 1 : 0 }}
+              transition={{ duration: 0.3 }}
+            >
+                <div className="px-6 pb-6 text-gray-600 dark:text-gray-400 leading-relaxed">
+                    {answer}
+                </div>
+            </motion.div>
+        </motion.div>
+    )
 }

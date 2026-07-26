@@ -1,192 +1,167 @@
-import { useStore } from '../../store/useStore';
-import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Search, ChevronRight, User, Baby, UserPlus, Flower2, RefreshCw, Loader2 } from 'lucide-react';
-import { useState, useEffect } from 'react';
-import { useTranslation } from '../../hooks/useTranslation';
-import { beneficiaryService } from '../../services';
-import { BeneficiaryProfile } from '../../types';
+import React, { useState } from 'react';
+import { PATIENTS_LIST } from '../../lib/mockData';
+import { Search, Filter, Plus, MoreVertical, AlertTriangle, Check, Stethoscope } from 'lucide-react';
+import { AddPatientModal } from '../../components/asha/AddPatientModal';
+import { LogVisitModal } from '../../components/asha/LogVisitModal';
 
-export default function PatientList() {
-  const { beneficiaries: storeBeneficiaries, fetchInitialData } = useStore();
-  const navigate = useNavigate();
-  const { t } = useTranslation();
-  const [search, setSearch] = useState('');
-  const [localBeneficiaries, setLocalBeneficiaries] = useState<BeneficiaryProfile[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  // Fetch beneficiaries on mount and when store is empty
-  useEffect(() => {
-    const loadBeneficiaries = async () => {
-      // First try from store
-      if (storeBeneficiaries.length > 0) {
-        setLocalBeneficiaries(storeBeneficiaries);
-        setLoading(false);
-        return;
-      }
-
-      // Fallback: fetch directly from API
-      setLoading(true);
-      setError(null);
-      try {
-        const data = await beneficiaryService.list();
-        console.log('[PatientList] Fetched beneficiaries:', data.length);
-        setLocalBeneficiaries(data);
-
-        // Also try to refresh store
-        fetchInitialData(true);
-      } catch (err) {
-        console.error('[PatientList] Error loading beneficiaries:', err);
-        setError('Failed to load patients. Please try again.');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadBeneficiaries();
-  }, [storeBeneficiaries, fetchInitialData]);
-
-  // Refresh function
-  const handleRefresh = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await beneficiaryService.list();
-      setLocalBeneficiaries(data);
-      fetchInitialData(true);
-    } catch (err) {
-      console.error('[PatientList] Refresh error:', err);
-      setError('Failed to refresh. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Use local beneficiaries (from API) instead of just store
-  const beneficiaries = localBeneficiaries.length > 0 ? localBeneficiaries : storeBeneficiaries;
-
-  // Enhanced Filter: Matches Name OR ID (start)
-  const filtered = beneficiaries.filter(b => {
-    const query = search.toLowerCase();
-    return (
-      b.name.toLowerCase().includes(query) ||
-      b.id.toLowerCase().startsWith(query)
-    );
+export const PatientList = () => {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [patients, setPatients] = useState(PATIENTS_LIST);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [visitModalData, setVisitModalData] = useState<{isOpen: boolean, patientId: number | null, patientName: string}>({
+    isOpen: false,
+    patientId: null,
+    patientName: ''
   });
 
-  const getPatientIcon = (type: string) => {
-    switch (type) {
-      case 'mother': return <Baby size={20} />;
-      case 'pregnant': return <UserPlus size={20} />;
-      case 'girl': return <Flower2 size={20} />;
-      default: return <User size={20} />;
-    }
+  const filteredPatients = patients.filter(p => 
+    p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    p.village.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const handleAddPatient = (newPatient: any) => {
+    setPatients(prev => [newPatient, ...prev]);
+  };
+
+  const handleOpenVisitLog = (id: number, name: string) => {
+    setVisitModalData({ isOpen: true, patientId: id, patientName: name });
+  };
+
+  const handleSaveVisit = (visitData: any) => {
+    setPatients(prev => prev.map(p => {
+        if (p.id === visitModalData.patientId) {
+            return { 
+                ...p, 
+                lastVisit: "Just now",
+                risk: visitData.notes.toLowerCase().includes('dizzy') || visitData.notes.toLowerCase().includes('weak') ? 'High (Review)' : p.risk
+            };
+        }
+        return p;
+    }));
+    // In a real app, we would save the visit details (bp, weight, etc.) to a separate visits table
+    console.log("Visit Logged:", visitData);
   };
 
   return (
-    <div className="min-h-screen bg-[#f0f0ee]">
-      <div className="bg-white sticky top-0 z-10 border-b shadow-sm">
-        <div className="p-4 flex items-center gap-3">
-          <button onClick={() => navigate(-1)} className="p-2 hover:bg-gray-100 rounded-full">
-            <ArrowLeft className="w-6 h-6 text-gray-600" />
-          </button>
-          <h1 className="font-bold text-lg text-gray-800 flex-1">
-            {t('asha.patients_total')} ({beneficiaries.length})
-          </h1>
-          <button
-            onClick={handleRefresh}
-            disabled={loading}
-            className="p-2 hover:bg-gray-100 rounded-full disabled:opacity-50"
-          >
-            <RefreshCw className={`w-5 h-5 text-gray-600 ${loading ? 'animate-spin' : ''}`} />
-          </button>
+    <div className="space-y-6">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <h2 className="text-2xl font-bold text-gray-800 dark:text-white">My Patients</h2>
+            <p className="text-gray-500 dark:text-gray-400">Manage health records and visits</p>
         </div>
-        <div className="px-4 pb-4">
-          <div className="relative">
-            <Search className="absolute left-3 top-3 text-gray-400 w-5 h-5" />
-            <input
-              type="text"
-              placeholder="Search by Name or ID..."
-              className="w-full pl-10 pr-4 py-2.5 bg-gray-100 rounded-xl border-none focus:ring-2 focus:ring-emerald-500"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
+        
+        <button 
+          onClick={() => setIsAddModalOpen(true)}
+          className="bg-teal-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-teal-700 transition-colors shadow-sm font-medium"
+        >
+            <Plus size={20} />
+            Add New Patient
+        </button>
+      </div>
+
+      {/* Filters & Search */}
+      <div className="bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-200 dark:border-gray-700 flex flex-col md:flex-row gap-4 shadow-sm transition-colors">
+        <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
+            <input 
+                type="text" 
+                placeholder="Search by name or village..." 
+                className="w-full pl-10 pr-4 py-2 border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 bg-gray-50 dark:bg-gray-700 dark:text-white focus:bg-white dark:focus:bg-gray-600 transition-colors"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
             />
-          </div>
         </div>
+        <button className="flex items-center gap-2 px-4 py-2 border border-gray-200 dark:border-gray-600 rounded-lg text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 font-medium transition-colors">
+            <Filter size={18} />
+            Filter
+        </button>
       </div>
 
-      <div className="p-4 space-y-3">
-        {/* Loading State */}
-        {loading && (
-          <div className="text-center py-10">
-            <Loader2 className="w-8 h-8 animate-spin text-emerald-500 mx-auto mb-2" />
-            <p className="text-gray-500">Loading patients...</p>
-          </div>
-        )}
-
-        {/* Error State */}
-        {error && !loading && (
-          <div className="text-center py-10">
-            <p className="text-red-500 font-medium mb-2">{error}</p>
-            <button
-              onClick={handleRefresh}
-              className="text-emerald-600 hover:underline"
-            >
-              Try Again
-            </button>
-          </div>
-        )}
-
-        {/* Empty State */}
-        {!loading && !error && filtered.length === 0 && (
-          <div className="text-center py-10">
-            <User className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-            <p className="text-gray-400 font-medium">
-              {beneficiaries.length === 0
-                ? 'No patients registered yet.'
-                : 'No patients found matching your search.'}
-            </p>
-            {beneficiaries.length === 0 && (
-              <button
-                onClick={() => navigate('/asha/register-patient')}
-                className="mt-4 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700"
-              >
-                Register First Patient
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* Patient List */}
-        {!loading && !error && filtered.map(patient => (
-          <div
-            key={patient.id}
-            onClick={() => navigate(`/asha/patient/${patient.id}`)}
-            className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between hover:bg-gray-50 transition-colors cursor-pointer"
-          >
-            <div className="flex items-center gap-4">
-              <div className={`w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg text-white shadow-sm ${patient.riskLevel === 'high' ? 'bg-red-500' :
-                  patient.riskLevel === 'medium' ? 'bg-orange-500' :
-                    'bg-green-500'
-                }`}>
-                {getPatientIcon(patient.userType)}
-              </div>
-              <div>
-                <h3 className="font-bold text-gray-900">{patient.name}</h3>
-                <div className="flex items-center gap-2 text-sm text-gray-500">
-                  <span className="capitalize">
-                    {patient.pregnancyStage ? patient.pregnancyStage.replace('_', ' ') : patient.userType}
-                  </span>
-                  <span className="text-xs bg-gray-100 px-1.5 rounded text-gray-400">
-                    ID: {patient.id.slice(0, 4)}
-                  </span>
-                </div>
-              </div>
+      {/* Table */}
+      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden transition-colors">
+        <div className="overflow-x-auto">
+            <table className="w-full text-left">
+                <thead className="bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600">
+                    <tr>
+                        <th className="px-6 py-4 font-semibold text-gray-600 dark:text-gray-300 text-xs uppercase tracking-wider">Name / Age</th>
+                        <th className="px-6 py-4 font-semibold text-gray-600 dark:text-gray-300 text-xs uppercase tracking-wider">Village</th>
+                        <th className="px-6 py-4 font-semibold text-gray-600 dark:text-gray-300 text-xs uppercase tracking-wider">Status</th>
+                        <th className="px-6 py-4 font-semibold text-gray-600 dark:text-gray-300 text-xs uppercase tracking-wider">Risk Factor</th>
+                        <th className="px-6 py-4 font-semibold text-gray-600 dark:text-gray-300 text-xs uppercase tracking-wider">Last Visit</th>
+                        <th className="px-6 py-4 font-semibold text-gray-600 dark:text-gray-300 text-xs uppercase tracking-wider text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+                    {filteredPatients.map((patient) => (
+                        <tr key={patient.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors group">
+                            <td className="px-6 py-4">
+                                <div className="font-bold text-gray-900 dark:text-white">{patient.name}</div>
+                                <div className="text-xs text-gray-500 dark:text-gray-400">{patient.age} years</div>
+                            </td>
+                            <td className="px-6 py-4 text-gray-600 dark:text-gray-300 text-sm">{patient.village}</td>
+                            <td className="px-6 py-4">
+                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                                    patient.status.includes('Pregnant') ? 'bg-pink-100 dark:bg-pink-900/30 text-pink-800 dark:text-pink-300' :
+                                    patient.status.includes('Lactating') ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-300' :
+                                    'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300'
+                                }`}>
+                                    {patient.status}
+                                </span>
+                            </td>
+                            <td className="px-6 py-4">
+                                {patient.risk !== 'Normal' ? (
+                                    <div className="flex items-center gap-1.5 text-red-600 dark:text-red-400 text-sm font-bold bg-red-50 dark:bg-red-900/20 px-2 py-1 rounded-md w-fit">
+                                        <AlertTriangle size={14} />
+                                        {patient.risk}
+                                    </div>
+                                ) : (
+                                    <span className="text-green-600 dark:text-green-400 text-sm font-medium flex items-center gap-1">
+                                        <Check size={14} /> Normal
+                                    </span>
+                                )}
+                            </td>
+                            <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400 font-medium">
+                                {patient.lastVisit === "Just now" ? <span className="text-teal-600 dark:text-teal-400 font-bold">Just now</span> : patient.lastVisit}
+                            </td>
+                            <td className="px-6 py-4 text-right">
+                                <div className="flex items-center justify-end gap-2">
+                                    <button 
+                                        onClick={() => handleOpenVisitLog(patient.id, patient.name)}
+                                        className="text-xs bg-teal-50 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300 px-3 py-1.5 rounded-md font-bold hover:bg-teal-100 dark:hover:bg-teal-900/50 transition-colors flex items-center gap-1"
+                                    >
+                                        <Stethoscope size={14} /> Log
+                                    </button>
+                                    <button className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1">
+                                        <MoreVertical size={18} />
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+        {filteredPatients.length === 0 && (
+            <div className="p-12 text-center text-gray-500 dark:text-gray-400">
+                <p className="text-lg font-medium">No patients found</p>
+                <p className="text-sm">Try adjusting your search terms</p>
             </div>
-            <ChevronRight className="text-gray-300" />
-          </div>
-        ))}
+        )}
       </div>
+
+      {/* Modals */}
+      <AddPatientModal 
+        isOpen={isAddModalOpen} 
+        onClose={() => setIsAddModalOpen(false)} 
+        onAdd={handleAddPatient} 
+      />
+
+      <LogVisitModal
+        isOpen={visitModalData.isOpen}
+        onClose={() => setVisitModalData({...visitModalData, isOpen: false})}
+        patientName={visitModalData.patientName}
+        onSave={handleSaveVisit}
+      />
     </div>
   );
-}
+};
